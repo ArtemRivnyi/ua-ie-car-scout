@@ -10,13 +10,13 @@ export default function PriceStats({ stats, listings = [], externalListings = []
 
   if (!mergedStats) return null;
 
-  const displayTitle = title || `🇺🇦 ${t('stats.title') || 'Ukraine market — price stats'}`;
+  const displayTitle = title || t('stats.title');
 
   const metrics = [
-    { key: 'min',    label: 'Min',    value: mergedStats.min,                       color: 'var(--color-success-text)' },
-    { key: 'median', label: 'Median', value: mergedStats.median,                    color: 'var(--color-accent)' },
-    { key: 'avg',    label: 'Avg',    value: mergedStats.avgFiltered || mergedStats.avg, color: 'var(--color-text-primary)' },
-    { key: 'max',    label: 'Max',    value: mergedStats.max,                       color: 'var(--color-danger-text)' },
+    { key: 'min',    label: t('stats.min'),    value: mergedStats.min,                       color: 'var(--color-success-text)' },
+    { key: 'median', label: t('stats.median'), value: mergedStats.median,                    color: 'var(--color-accent)' },
+    { key: 'avg',    label: t('stats.avg'),    value: mergedStats.avgFiltered || mergedStats.avg, color: 'var(--color-text-primary)' },
+    { key: 'max',    label: t('stats.max'),    value: mergedStats.max,                       color: 'var(--color-danger-text)' },
   ];
 
   // Histogram bins
@@ -45,7 +45,7 @@ export default function PriceStats({ stats, listings = [], externalListings = []
     return (
       <div style={{background:'var(--color-bg-elevated)',border:'1px solid var(--color-border)',
         padding:'6px 12px',borderRadius:'var(--radius-md)',fontSize:'var(--text-sm)'}}>
-        <p style={{margin:0,fontWeight:600}}>{payload[0].value} listings</p>
+        <p style={{margin:0,fontWeight:600}}>{t('stats.listings', { count: payload[0].value })}</p>
         <p style={{margin:0,color:'var(--color-text-muted)',fontSize:11}}>{label}</p>
       </div>
     );
@@ -59,13 +59,13 @@ export default function PriceStats({ stats, listings = [], externalListings = []
             {displayTitle}
           </h3>
           <p style={{fontSize:'var(--text-sm)',color:'var(--color-text-muted)',margin:'4px 0 0'}}>
-            {mergedStats.count} listings analysed
-            {mergedStats.outliers?.length > 0 && ` · ${mergedStats.outliers.length} outlier(s) excluded from avg`}
+            {t('stats.analysed', { count: mergedStats.count })}
+            {mergedStats.outliers?.length > 0 && ` · ${t('stats.outliers', { count: mergedStats.outliers.length })}`}
           </p>
         </div>
       </div>
 
-      <div style={{display:'grid',gridTemplateColumns:'repeat(4,1fr)',gap:'var(--space-3)',marginBottom:'var(--space-5)'}}>
+      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(110px,1fr))',gap:'var(--space-3)',marginBottom:'var(--space-5)'}}>
         {metrics.map(m => (
           <div key={m.key} style={{background:'var(--color-bg-subtle)',borderRadius:'var(--radius-lg)',padding:'var(--space-3)'}}>
             <p style={{fontSize:'var(--text-xs)',color:'var(--color-text-muted)',marginBottom:4,textTransform:'uppercase',letterSpacing:'0.05em'}}>{m.label}</p>

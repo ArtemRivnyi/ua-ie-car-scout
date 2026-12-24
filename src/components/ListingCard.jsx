@@ -1,6 +1,10 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { calculateImportCost, calcMargin } from '../services/importCalcService';
+import { IE_SOURCES } from '../services/externalSearchService';
+
+const sourceId = (source) => (source || '').toLowerCase().replace(/[.\s]/g, '');
+const IRISH_SOURCES = new Set(IE_SOURCES.map(s => s.id));
 
 export default function ListingCard({ listing, onSave, onCalc, saved, ieMarketAvg }) {
   const { t } = useTranslation();
@@ -11,7 +15,9 @@ export default function ListingCard({ listing, onSave, onCalc, saved, ieMarketAv
   let totalLanded = null;
   let profitability = null;
 
-  if (listing.priceEur > 0) {
+  // Cars already in Ireland have no import cost
+  const needsImport = listing.priceEur > 0 && !IRISH_SOURCES.has(sourceId(listing.source));
+  if (needsImport) {
     const imp = calculateImportCost({
       carPrice:     listing.priceEur,
       carYear:      listing.year || 2000,
@@ -24,7 +30,7 @@ export default function ListingCard({ listing, onSave, onCalc, saved, ieMarketAv
     }
   }
 
-  const dotClass = `source-dot source-dot--${(listing.source||'').toLowerCase().replace(/[.\s]/g,'')}`;
+  const dotClass = `source-dot source-dot--${sourceId(listing.source)}`;
   const isClassic = listing.year && (new Date().getFullYear() - listing.year) >= 30;
 
   // Profitability color/label
@@ -36,17 +42,17 @@ export default function ListingCard({ listing, onSave, onCalc, saved, ieMarketAv
     if (p > 500)  { 
       profitBg = 'var(--color-success-bg)';  
       profitColor = 'var(--color-success-text)';  
-      profitLabel = `Save €${p.toLocaleString()} vs Ireland`; 
+      profitLabel = t('listing.saveVsIreland', { amount: p.toLocaleString() }); 
     }
     else if (p > -500) { 
       profitBg = 'var(--color-warning-bg)'; 
       profitColor = 'var(--color-warning-text)'; 
-      profitLabel = `≈ Same price as Ireland`; 
+      profitLabel = t('listing.sameAsIreland'); 
     }
     else { 
       profitBg = 'var(--color-danger-bg)';   
       profitColor = 'var(--color-danger-text)';   
-      profitLabel = `Costs €${Math.abs(p).toLocaleString()} more than Ireland`; 
+      profitLabel = t('listing.moreThanIreland', { amount: Math.abs(p).toLocaleString() }); 
     }
   }
 
@@ -92,12 +98,12 @@ export default function ListingCard({ listing, onSave, onCalc, saved, ieMarketAv
                   {listing.source}
                 </span>
               </span>
-              {isClassic && <span className="badge badge--success" style={{fontSize:11}}>30+ yr classic</span>}
+              {isClassic && <span className="badge badge--success" style={{fontSize:11}}>{t('listing.classic')}</span>}
             </div>
           </div>
 
           <button className={`btn-save ${saved?'saved':''}`} onClick={(e) => { e.stopPropagation(); onSave(listing); }}
-            aria-label={saved ? 'Remove from favourites' : 'Save to favourites'}>
+            aria-label={saved ? t('listing.removeFavourite') : t('listing.addFavourite')}>
             <svg width="16" height="16" viewBox="0 0 24 24"
               fill={saved ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.8">
               <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
@@ -113,7 +119,7 @@ export default function ListingCard({ listing, onSave, onCalc, saved, ieMarketAv
             </div>
             {totalLanded && (
               <div className="car-card__price-landed" style={{marginTop:2}}>
-                landed: <span className="car-card__price-total">~€{totalLanded.toLocaleString()}</span>
+                {t('listing.landed')}: <span className="car-card__price-total">~€{totalLanded.toLocaleString()}</span>
               </div>
             )}
             {/* Profitability badge */}
@@ -135,14 +141,14 @@ export default function ListingCard({ listing, onSave, onCalc, saved, ieMarketAv
           </div>
 
           <div className="car-card__actions">
-            {listing.priceEur > 0 && (
+            {needsImport && (
               <button onClick={(e) => { e.stopPropagation(); onCalc(listing); }} className="btn btn-secondary btn-sm">
-                Calc
+                {t('listing.calc')}
               </button>
             )}
             <a href={listing.sourceUrl} target="_blank" rel="noreferrer" className="btn btn-primary btn-sm"
               onClick={e => e.stopPropagation()}>
-              View →
+              {t('listing.view')} →
             </a>
           </div>
         </div>

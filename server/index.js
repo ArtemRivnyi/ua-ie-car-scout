@@ -161,7 +161,7 @@ app.get('/api/test-puppeteer', async (req, res) => {
 /* ── /api/currency ──────────────────────────────────────── */
 app.get('/api/currency', async (req, res) => {
   try {
-    const { getExchangeRates } = await import('./scrapers/currency.js');
+    const { getExchangeRates } = await import('./services/exchangeRateService.js');
     const rates = await getExchangeRates();
     res.json(rates);
   } catch (err) {
@@ -225,7 +225,7 @@ app.get('/api/irish-prices', async (req, res) => {
   const cached = getCached(cacheKey);
   if (cached) return res.json(cached);
   try {
-    const listings = await scrapeDoneDeal(model, 20);
+    const listings = await scrapeDoneDeal(model, undefined, undefined, 20);
     const stats    = calcStats(listings);
     const result   = { listings, stats, source: 'DoneDeal', model };
     setCache(cacheKey, result);

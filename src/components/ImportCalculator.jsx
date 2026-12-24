@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { calculateImportCost, calcMargin } from '../services/importCalcService';
+import { calculateImportCost, calcMargin, CUSTOMS_RATE, VAT_RATE } from '../services/importCalcService';
 
 export default function ImportCalculator({ initialPrice, initialYear, ieMarketAvg, onClose }) {
   const { t } = useTranslation();
+  const currentYear = new Date().getFullYear();
 
   const [carPrice, setCarPrice] = useState(initialPrice || 5000);
   const [carYear,  setCarYear]  = useState(initialYear  || 1985);
@@ -33,9 +34,9 @@ export default function ImportCalculator({ initialPrice, initialYear, ieMarketAv
   const margin = ieMarketAvg ? calcMargin(breakdown.totalLanded, ieMarketAvg) : null;
 
   const ageBadge = (() => {
-    if (breakdown.carAge >= 30) return { label: '30+ years (classic)', class: 'badge--success' };
-    if (breakdown.carAge >= 20) return { label: '20-29 years', class: 'badge--warning' };
-    return { label: 'Under 20 years', class: 'badge--primary' };
+    if (breakdown.carAge >= 30) return { label: t('calc.age30plus'), class: 'badge--success' };
+    if (breakdown.carAge >= 20) return { label: t('calc.age20to30'), class: 'badge--warning' };
+    return { label: t('calc.ageUnder20'), class: 'badge--primary' };
   })();
 
   const verdictStyle = {
@@ -50,12 +51,12 @@ export default function ImportCalculator({ initialPrice, initialYear, ieMarketAv
     <div className="calc-card" style={onClose ? { margin: 0 } : {}}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-6)' }}>
         <div className="calc-card__title" style={{ margin: 0 }}>
-          <img src="/assets/icons/calculator_icon.png" alt="Calculator" style={{ width: '24px', height: '24px', objectFit: 'contain' }} aria-hidden="true" />
-          {t('calc.title') || 'Import cost calculator'}
+          <img src="/assets/icons/calculator_icon.png" alt="" style={{ width: '24px', height: '24px', objectFit: 'contain' }} aria-hidden="true" />
+          {t('calc.title')}
         </div>
         
         {onClose && (
-          <button onClick={onClose} className="btn-clear" style={{ fontSize: 24, padding: 0, width: 32, height: 32, lineHeight: 1 }} aria-label="Close">
+          <button onClick={onClose} className="btn-clear" style={{ fontSize: 24, padding: 0, width: 32, height: 32, lineHeight: 1 }} aria-label={t('calc.close')}>
             &times;
           </button>
         )}
@@ -72,18 +73,18 @@ export default function ImportCalculator({ initialPrice, initialYear, ieMarketAv
             />
           </div>
           <div className="field">
-            <label className="field__label">{t('calc.carAge')}</label>
+            <label className="field__label">{t('calc.carYear')}</label>
             <div style={{display:'flex', gap:'var(--space-3)', alignItems:'center'}}>
               <input
                 type="number" className="input"
                 value={carYear} onChange={e => setCarYear(e.target.value)}
-                min="1950" max="2025" placeholder="1985"
+                min="1950" max={currentYear} placeholder="1985"
               />
               <span className={`badge ${ageBadge.class}`}>{ageBadge.label}</span>
             </div>
           </div>
           <div className="field">
-            <label className="field__label">{t('calc.shipping') || 'Shipping UA → IE (€)'}</label>
+            <label className="field__label">{t('calc.shipping')}</label>
             <input
               type="number" className="input"
               value={shipping} onChange={e => setShipping(e.target.value)}
@@ -101,43 +102,43 @@ export default function ImportCalculator({ initialPrice, initialYear, ieMarketAv
 
           {/* Fuel type selector */}
           <div className="field">
-            <label className="field__label">{t('calc.fuelType') || 'Fuel type'}</label>
+            <label className="field__label">{t('calc.fuelType')}</label>
             <select className="input" value={fuelType} onChange={e => setFuelType(e.target.value)}>
-              <option value="petrol">⛽ Petrol</option>
-              <option value="diesel">🛢️ Diesel</option>
-              <option value="hybrid">🔋 Hybrid</option>
-              <option value="electric">⚡ Electric</option>
+              <option value="petrol">{t('calc.petrol')}</option>
+              <option value="diesel">{t('calc.diesel')}</option>
+              <option value="hybrid">{t('calc.hybrid')}</option>
+              <option value="electric">{t('calc.electric')}</option>
             </select>
           </div>
 
           {/* CO₂ for precise VRT band */}
           <div className="field">
             <label className="field__label">
-              {t('calc.co2') || 'CO₂ (g/km, WLTP)'}
+              {t('calc.co2')}
               <span style={{fontSize: 11, color: 'var(--color-text-muted)', fontWeight: 400, marginLeft: 4}}>
-                optional
+                {t('calc.optional')}
               </span>
             </label>
             <input
               type="number" className="input"
               value={co2Gkm} onChange={e => setCo2Gkm(e.target.value)}
-              min="0" max="500" step="1" placeholder="e.g. 120"
+              min="0" max="500" step="1" placeholder={t('calc.example', { value: 120 })}
             />
           </div>
 
-          {/* NOx for diesel */}
-          {fuelType === 'diesel' && (
+          {/* NOx: every car except electric ones and those on the flat VRT rate */}
+          {fuelType !== 'electric' && !breakdown.isFlatVrt && (
             <div className="field">
               <label className="field__label">
-                {t('calc.noxInput') || 'NOx (mg/km)'}
+                {t('calc.noxInput')}
                 <span style={{fontSize: 11, color: 'var(--color-text-muted)', fontWeight: 400, marginLeft: 4}}>
-                  for diesel NOx levy
+                  {t('calc.optional')}
                 </span>
               </label>
               <input
                 type="number" className="input"
                 value={noxMgKm} onChange={e => setNoxMgKm(e.target.value)}
-                min="0" max="500" step="1" placeholder="e.g. 80"
+                min="0" max="500" step="1" placeholder={t('calc.example', { value: 60 })}
               />
             </div>
           )}
@@ -145,23 +146,23 @@ export default function ImportCalculator({ initialPrice, initialYear, ieMarketAv
           {/* OMSP override */}
           <div className="field">
             <label className="field__label">
-              {t('calc.omsp') || 'OMSP override (€)'}
+              {t('calc.omsp')}
               <span style={{fontSize: 11, color: 'var(--color-text-muted)', fontWeight: 400, marginLeft: 4}}>
-                if known from Revenue
+                {t('calc.ifKnown')}
               </span>
             </label>
             <input
               type="number" className="input"
               value={omspOverride} onChange={e => setOmspOverride(e.target.value)}
-              min="0" step="100" placeholder={`est. €${Math.round(breakdown.estimatedOmsp).toLocaleString()}`}
+              min="0" step="100" placeholder={t('calc.estShort', { value: breakdown.estimatedOmsp.toLocaleString() })}
             />
           </div>
         </div>
 
         <div className="calc-result">
-          <div className="calc-result__header">{t('calc.breakdown') || 'Cost breakdown'}</div>
+          <div className="calc-result__header">{t('calc.breakdown')}</div>
 
-          <table className="cost-table" aria-label="Import cost breakdown">
+          <table className="cost-table" aria-label={t('calc.breakdown')}>
             <tbody>
               <tr>
                 <td className="cost-table__label">{t('calc.carPrice')}</td>
@@ -171,23 +172,28 @@ export default function ImportCalculator({ initialPrice, initialYear, ieMarketAv
                 <td className="cost-table__label">
                   {t('calc.vrt')}
                   <span className="calc-rate" style={{color:'var(--color-text-muted)', fontSize:12}}>
-                    ({(breakdown.vrtRate * 100).toFixed(1)}%{co2Gkm === '' ? ' est.' : ''} of OMSP)
+                    ({breakdown.isFlatVrt ? t('calc.flatRate') : t('calc.rateOfOmsp', { rate: Number((breakdown.vrtRate * 100).toFixed(2)) })})
                   </span>
                 </td>
                 <td className="calc-value">{fmtEur(breakdown.vrtAmount)}</td>
               </tr>
-              <tr style={{fontSize: 12, color: 'var(--color-text-muted)'}}>
-                <td className="cost-table__label" style={{paddingLeft: 20}}>
-                  └ OMSP base: {fmtEur(breakdown.vrtBase)}
-                  {!breakdown.omspOverride && <span style={{fontSize: 11}}> (estimated)</span>}
-                </td>
-                <td></td>
-              </tr>
+              {!breakdown.isFlatVrt && (
+                <tr style={{fontSize: 12, color: 'var(--color-text-muted)'}}>
+                  <td className="cost-table__label" style={{paddingLeft: 20}}>
+                    {t('calc.omspBase', { value: fmtEur(breakdown.vrtBase) })}
+                    {!breakdown.omspOverride && <span style={{fontSize: 11}}>({t('calc.estimated')})</span>}
+                  </td>
+                  <td></td>
+                </tr>
+              )}
               <tr className={breakdown.customsDuty === 0 ? "cost-row--free" : "cost-row--tax"}>
                 <td className="cost-table__label">
-                  {t('calc.customs')} (6.5%)
+                  {t('calc.customs')}
+                  {!breakdown.isClassic && (
+                    <span className="calc-rate" style={{color:'var(--color-text-muted)', fontSize:12}}>({CUSTOMS_RATE * 100}%)</span>
+                  )}
                   {breakdown.isClassic && (
-                    <span className="calc-rate" style={{fontSize:12, color:'var(--color-success-text)'}}>✓ exempt</span>
+                    <span className="calc-rate" style={{fontSize:12, color:'var(--color-success-text)'}}>({t('calc.exempt')})</span>
                   )}
                 </td>
                 <td className="calc-value">{fmtEur(breakdown.customsDuty)}</td>
@@ -195,16 +201,13 @@ export default function ImportCalculator({ initialPrice, initialYear, ieMarketAv
               <tr className="cost-row--tax">
                 <td className="cost-table__label">
                   {t('calc.vat')}
-                  <span className="calc-rate" style={{color:'var(--color-text-muted)', fontSize:12}}>(23%)</span>
+                  <span className="calc-rate" style={{color:'var(--color-text-muted)', fontSize:12}}>({VAT_RATE * 100}%)</span>
                 </td>
                 <td className="calc-value">{fmtEur(breakdown.vatAmount)}</td>
               </tr>
               <tr className={breakdown.noxLevy > 0 ? "cost-row--tax" : ""}>
                 <td className="cost-table__label">
                   {t('calc.nox')}
-                  {fuelType === 'diesel' && breakdown.noxLevy > 0 && (
-                    <span className="calc-rate" style={{fontSize:12, color:'var(--color-warning-text)'}}> (diesel)</span>
-                  )}
                 </td>
                 <td className="calc-value">{fmtEur(breakdown.noxLevy)}</td>
               </tr>
@@ -229,37 +232,36 @@ export default function ImportCalculator({ initialPrice, initialYear, ieMarketAv
             <span style={{ fontSize: 24, marginRight: 8 }}>{verdictStyle[margin.verdict]?.icon}</span>
             <div>
               <strong style={{ display: 'block', marginBottom: 4 }}>{t(`calc.${margin.verdict}`)}</strong>
-              <span>{t('calc.potential')}: {margin.profit >= 0 ? '+' : ''}{fmtEur(margin.profit)} ({margin.margin}%) vs IE avg</span>
+              <span>{t('calc.potential')}: {t('calc.vsIreland', { amount: `${margin.profit >= 0 ? '+' : '−'}${fmtEur(Math.abs(margin.profit))}`, margin: margin.margin })}</span>
             </div>
           </div>
         )}
 
         <div style={{display:'flex', flexDirection:'column', gap:'var(--space-3)', marginTop:'var(--space-5)'}}>
-          {/* Dynamic warning from calculator */}
-          {breakdown.warning && (
-            <div className="alert alert--warning">
-              <img src="/assets/icons/warning_icon.png" alt="Warning" className="alert__icon" style={{ width: '24px', height: '24px', objectFit: 'contain' }} />
-              <span>
-                {breakdown.warning}
-              </span>
+          <div className="alert alert--warning">
+            <img src="/assets/icons/warning_icon.png" alt="" className="alert__icon" />
+            <div>
+              <p>{t(`calc.${breakdown.warningKey}`)}</p>
+              {breakdown.isNoxMissing && <p>{t('calc.warnNox')}</p>}
+              {currentYear < 2027 && !breakdown.isFlatVrt && fuelType !== 'electric' && <p>{t('calc.warnBudget')}</p>}
             </div>
-          )}
+          </div>
 
           {breakdown.isClassic && (
             <div className="alert alert--success">
-              <img src="/assets/icons/shield_icon.png" alt="Exempt" className="alert__icon" style={{ width: '24px', height: '24px', objectFit: 'contain' }} />
+              <img src="/assets/icons/shield_icon.png" alt="" className="alert__icon" />
               <span>
-                {t('calc.classicNote') || 'Classic cars (30y+) are exempt from customs duty when imported from Ukraine.'}
+                {t('calc.classicNote')}
               </span>
             </div>
           )}
 
           <div className="alert alert--info" style={{ fontSize: 12, opacity: 0.85 }}>
             <span>
-              💡 {t('calc.vrtNote') || 'VRT is assessed by Revenue on OMSP (Open Market Selling Price) — not your purchase price.'}
+              {t('calc.vrtNote')}
               {' '}
-              <a href="https://www.revenue.ie/en/importing-vehicles-duty-free-allowances/guide-to-vrt/index.aspx"
-                 target="_blank" rel="noopener noreferrer">Verify at revenue.ie/vrt</a>
+              <a href="https://www.revenue.ie/en/vrt/index.aspx"
+                 target="_blank" rel="noopener noreferrer">{t('calc.verify')}</a>
             </span>
           </div>
         </div>

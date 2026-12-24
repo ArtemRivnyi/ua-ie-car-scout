@@ -52,10 +52,10 @@ export default function IrishMarketPanel({ onChange, modelName, irishData, uaSta
   };
 
   const metrics = [
-    { key: 'min',    label: 'Min',    value: Number(min)    || stats?.min },
-    { key: 'median', label: 'Median', value: Number(median) || stats?.median },
-    { key: 'avg',    label: 'Avg',    value: Number(avg)    || stats?.avgFiltered || stats?.avg },
-    { key: 'max',    label: 'Max',    value: Number(max)    || stats?.max },
+    { key: 'min',    label: t('stats.min'),    value: Number(min)    || stats?.min },
+    { key: 'median', label: t('stats.median'), value: Number(median) || stats?.median },
+    { key: 'avg',    label: t('stats.avg'),    value: Number(avg)    || stats?.avgFiltered || stats?.avg },
+    { key: 'max',    label: t('stats.max'),    value: Number(max)    || stats?.max },
   ];
 
   const doneDealUrl = `https://www.donedeal.ie/cars?q=${encodeURIComponent(modelName || 'Toyota')}`;
@@ -63,15 +63,15 @@ export default function IrishMarketPanel({ onChange, modelName, irishData, uaSta
   return (
     <div className="search-main" style={{marginBottom:'var(--space-6)'}}>
       <h3 style={{fontSize:'var(--text-lg)',fontWeight:'var(--weight-semibold)',marginBottom:'var(--space-4)',color:'var(--color-text-primary)'}}>
-        🇮🇪 {t('ireland.title') || 'Irish market (comparison)'}
+        {t('ireland.title')}
       </h3>
 
       {stats ? (
         <>
           <p style={{fontSize:'var(--text-sm)',color:'var(--color-success-text)',marginBottom:'var(--space-3)'}}>
-            ✅ {stats.count} listings found on Irish market
+            {t('ireland.count', { count: stats.count })}
           </p>
-          <div style={{display:'grid',gridTemplateColumns:'repeat(4,1fr)',gap:'var(--space-3)',marginBottom:'var(--space-4)'}}>
+          <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(110px,1fr))',gap:'var(--space-3)',marginBottom:'var(--space-4)'}}>
             {metrics.map(m => (
               <div key={m.key} style={{
                 background:'var(--color-ie-bg)', borderRadius:'var(--radius-lg)',
@@ -89,7 +89,7 @@ export default function IrishMarketPanel({ onChange, modelName, irishData, uaSta
       ) : (
         <div className="alert alert--warning" style={{marginBottom:'var(--space-4)'}}>
           <p style={{fontSize:'var(--text-sm)'}}>
-            ⚠️ {t('ireland.notFound') || 'No similar cars found on DoneDeal. You can enter prices manually.'}
+            {t('ireland.notFound')}
           </p>
         </div>
       )}
@@ -118,7 +118,7 @@ export default function IrishMarketPanel({ onChange, modelName, irishData, uaSta
           ))}
           {listings.length > 10 && (
             <p style={{padding:'8px 12px',fontSize:12,color:'var(--color-text-muted)',margin:0}}>
-              +{listings.length - 10} more listings
+              {t('ireland.more', { count: listings.length - 10 })}
             </p>
           )}
         </div>
@@ -128,12 +128,12 @@ export default function IrishMarketPanel({ onChange, modelName, irishData, uaSta
       <button type="button" onClick={() => setShowManual(p => !p)}
         style={{fontSize:'var(--text-sm)',color:'var(--color-accent)',background:'none',
           border:'none',cursor:'pointer',padding:0,marginBottom:'var(--space-4)',textDecoration:'underline'}}>
-        {showManual ? 'Hide manual prices' : 'Enter prices manually'}
+        {showManual ? t('ireland.hideManual') : t('ireland.showManual')}
       </button>
 
       {showManual && (
-        <div style={{display:'grid',gridTemplateColumns:'repeat(4,1fr)',gap:'var(--space-3)',marginBottom:'var(--space-4)'}}>
-          {[['min','Min'],['median','Median'],['avg','Avg'],['max','Max']].map(([k,l]) => (
+        <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(110px,1fr))',gap:'var(--space-3)',marginBottom:'var(--space-4)'}}>
+          {[['min',t('stats.min')],['median',t('stats.median')],['avg',t('stats.avg')],['max',t('stats.max')]].map(([k,l]) => (
             <div className="field" key={k}>
               <label className="field__label">{l} (€)</label>
               <input type="number" className="input"
@@ -146,7 +146,7 @@ export default function IrishMarketPanel({ onChange, modelName, irishData, uaSta
 
       <div style={{display:'flex',gap:'var(--space-3)',alignItems:'center',marginTop:'var(--space-2)'}}>
         <a href={doneDealUrl} target="_blank" rel="noreferrer" className="btn btn-secondary btn-sm">
-          Open DoneDeal ↗
+          {t('ireland.viewDoneDeal')}
         </a>
       </div>
 

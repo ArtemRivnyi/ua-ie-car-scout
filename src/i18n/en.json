@@ -1,7 +1,13 @@
 {
   "app": {
     "title": "UA → IE Car Scout",
-    "subtitle": "Find cars in Ukraine. Calculate real import cost to Ireland."
+    "subtitle": "Find cars in Ukraine. Calculate real import cost to Ireland.",
+    "tagline": "Find cars in Ukraine · Import to Ireland",
+    "ukraine": "Ukraine",
+    "ireland": "Ireland",
+    "heroTitle": "Find your next car in Ukraine",
+    "heroSub": "Live listings with an estimate of the import cost to Ireland.",
+    "switchLanguage": "Switch language"
   },
   "nav": {
     "search": "Search",
@@ -22,11 +28,20 @@
     "results": "{{count}} results",
     "noResults": "No listings found. Try different filters.",
     "loading": "Searching...",
-    "uaSources": "🇺🇦 Ukraine sources",
-    "ieSources": "🇮🇪 Ireland sources",
+    "uaSources": "Ukraine sources",
+    "ieSources": "Ireland sources",
     "openExternal": "Opens in new tab",
     "apiSearch": "API search",
-    "externalOpened": "Opened {{count}} external sites"
+    "externalOpened": "Opened {{count}} external sites",
+    "liveNoteTitle": "About this live demo:",
+    "liveNote": "some sites block requests from cloud servers, so DoneDeal, CarsIreland, Carzone and some Ukrainian sites may return nothing here. They work better when the project runs on your own computer.",
+    "scraping": "Searching the selected sites. This can take up to 30 seconds.",
+    "noResultsTitle": "No results found",
+    "failedTitle": "Search did not finish",
+    "failed": "No answer from {{sources}}. The free server may still be waking up. Try again in a minute.",
+    "found": "Listings found: {{count}}",
+    "showing": "Showing {{shown}} of {{total}}",
+    "loadMore": "Load more ({{count}} left)"
   },
   "sources": {
     "autoria": "AUTO.RIA",
@@ -35,7 +50,9 @@
     "olx": "OLX.ua",
     "donedeal": "DoneDeal",
     "carsireland": "CarsIreland",
-    "carzone": "Carzone"
+    "carzone": "Carzone",
+    "otherUa": "the other Ukrainian sites",
+    "irish": "the Irish sites"
   },
   "toyota": {
     "quickFilter": "Toyota favourites",
@@ -59,16 +76,28 @@
     "viewListing": "View listing",
     "save": "Save",
     "saved": "Saved",
-    "calcImport": "Calculate import"
+    "calcImport": "Calculate import",
+    "classic": "30+ years",
+    "landed": "with import",
+    "calc": "Calc",
+    "view": "View",
+    "saveVsIreland": "Saves €{{amount}} vs Ireland",
+    "sameAsIreland": "About the same price as in Ireland",
+    "moreThanIreland": "Costs €{{amount}} more than in Ireland",
+    "addFavourite": "Save to favourites",
+    "removeFavourite": "Remove from favourites"
   },
   "stats": {
     "title": "Ukraine market — price stats",
-    "min": "Minimum",
-    "avg": "Average",
+    "min": "Min",
+    "avg": "Avg",
     "median": "Median",
-    "max": "Maximum",
+    "max": "Max",
     "count": "{{count}} listings",
-    "currency": "EUR"
+    "currency": "EUR",
+    "analysed": "Listings analysed: {{count}}",
+    "outliers": "left out of the average: {{count}}",
+    "listings": "Listings: {{count}}"
   },
   "ireland": {
     "title": "Irish market (comparison)",
@@ -83,34 +112,61 @@
     "found": "{{count}} listings found on DoneDeal",
     "notFound": "No similar cars found on DoneDeal. You can enter prices manually.",
     "manualOverride": "Manual prices (override)",
-    "hideManual": "Hide DoneDeal data",
-    "showManual": "Show manual input",
-    "viewDoneDeal": "Open DoneDeal ↗"
+    "hideManual": "Hide manual prices",
+    "showManual": "Enter prices manually",
+    "viewDoneDeal": "Open DoneDeal ↗",
+    "count": "Listings on the Irish market: {{count}}",
+    "more": "More listings: {{count}}"
   },
   "calc": {
     "title": "Import cost calculator",
     "carPrice": "Car price (€)",
-    "carAge": "Car age",
     "age30plus": "30+ years (classic)",
-    "age20to30": "20–30 years",
+    "age20to30": "20–29 years",
     "ageUnder20": "Under 20 years",
     "engine": "Engine size",
     "shipping": "Shipping UA → IE (€)",
     "misc": "Other costs (NCT prep, insurance, etc.) (€)",
     "breakdown": "Cost breakdown",
     "vrt": "VRT (Vehicle Registration Tax)",
-    "customs": "Customs duty (6.5%)",
-    "vat": "VAT (23%)",
-    "nox": "NOx levy",
+    "customs": "Customs duty",
+    "vat": "VAT",
+    "nox": "NOx charge",
     "shippingLine": "Shipping",
     "otherCosts": "Other costs",
     "total": "Total landed cost",
-    "potential": "Potential margin vs IE avg",
-    "vrtNote": "VRT is assessed by Revenue on OMSP — always verify at revenue.ie/vrt",
-    "classicNote": "Classic cars (30y+) are exempt from customs duty when imported from Ukraine (post-Brexit EU rules apply)",
+    "potential": "Difference",
+    "vrtNote": "Revenue calculates VRT from the OMSP (Open Market Selling Price), not from what you paid.",
+    "classicNote": "Cars of 30 years and older can be exempt from customs duty as collectors' items. Revenue decides case by case. Without the exemption the duty is 10%.",
     "profitable": "Potentially profitable",
     "breakEven": "Break even",
-    "loss": "Not worth importing at this price"
+    "loss": "Not worth importing at this price",
+    "close": "Close",
+    "carYear": "Year of manufacture",
+    "fuelType": "Fuel type",
+    "petrol": "Petrol",
+    "diesel": "Diesel",
+    "hybrid": "Hybrid",
+    "electric": "Electric",
+    "co2": "CO₂ (g/km, WLTP)",
+    "noxInput": "NOx (mg/km)",
+    "omsp": "Irish market price, OMSP (€)",
+    "optional": "optional",
+    "ifKnown": "if known from Revenue",
+    "estimated": "estimated",
+    "example": "e.g. {{value}}",
+    "estShort": "est. €{{value}}",
+    "rateOfOmsp": "{{rate}}% of OMSP",
+    "flatRate": "flat rate",
+    "exempt": "may be exempt",
+    "omspBase": "OMSP: {{value}}",
+    "vsIreland": "{{amount}} ({{margin}}%) against the Irish average",
+    "warnClassic": "Cars more than 30 years old pay a flat VRT of €200. Exactly 30 years depends on the month of manufacture.",
+    "warnCo2": "The VRT rate follows the CO₂ figure. Revenue sets the OMSP itself, so the final amount can differ.",
+    "warnEstimate": "VRT is estimated at 20%. Enter CO₂ for the exact band: rates run from 7% to 41%.",
+    "warnNox": "The NOx charge is not included yet. Without proof of emissions Revenue charges €4,850 for diesel and €600 for other fuels.",
+    "warnBudget": "Budget 2027 adds 1 percentage point to VRT above 80 g/km for cars registered from 1 January 2027.",
+    "verify": "Check on revenue.ie"
   },
   "compare": {
     "title": "UA vs IE — price comparison",
@@ -120,13 +176,18 @@
     "premium": "IE premium"
   },
   "favourites": {
-    "title": "Saved listings",
-    "empty": "No saved listings yet",
+    "title": "Saved cars",
+    "empty": "No cars saved yet",
     "remove": "Remove",
-    "export": "Export to PDF"
+    "export": "Export to PDF",
+    "sub": "Compare the import cost of the cars you shortlisted.",
+    "print": "Print",
+    "clearAll": "Clear all",
+    "emptyText": "Click the heart on any listing to save it here.",
+    "goToSearch": "Go to search"
   },
   "footer": {
     "disclaimer": "Prices are indicative. Always verify VRT with Revenue Commissioners before purchase.",
-    "madeBy": "Built for Eddie's Toyota hunt 🍀"
+    "madeBy": "Built for Eddie's Toyota hunt"
   }
 }
