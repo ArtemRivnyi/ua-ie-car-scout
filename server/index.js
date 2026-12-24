@@ -90,15 +90,28 @@ app.get('/api/autoria/search', async (req, res) => {
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
+// The free AUTO.RIA package allows few requests, so ad details are kept for a day
+const adDetails = new Map();
+const AD_DETAILS_TTL = 24 * 60 * 60 * 1000;
+const AD_DETAILS_MAX = 1000;
+
 app.get('/api/autoria/info', async (req, res) => {
   try {
+    const autoId = String(req.query.auto_id || '');
+    if (!/^\d+$/.test(autoId)) return res.status(400).json({ error: 'auto_id must be a number' });
+    const saved = adDetails.get(autoId);
+    if (saved && Date.now() - saved.ts < AD_DETAILS_TTL) return res.json(saved.data);
+
     const apiKey = (process.env.AUTORIA_API_KEY || process.env.VITE_AUTORIA_API_KEY || '').trim();
     if (!apiKey) throw new Error('AUTO.RIA API key is not set on the server');
-    const params = new URLSearchParams({ api_key: apiKey, auto_id: String(req.query.auto_id || '') });
+    const params = new URLSearchParams({ api_key: apiKey, auto_id: autoId });
     const url = `https://developers.ria.com/auto/info?${params}`;
     const r   = await fetch(url);
     if (!r.ok) throw new Error(`AutoRIA info ${r.status}`);
-    res.json(await r.json());
+    const data = await r.json();
+    if (adDetails.size >= AD_DETAILS_MAX) adDetails.delete(adDetails.keys().next().value);
+    adDetails.set(autoId, { data, ts: Date.now() });
+    res.json(data);
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
