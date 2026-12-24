@@ -227,7 +227,8 @@ app.get('/api/scrape/ua', async (req, res) => {
 
     const stats = calcStats(allAds);
     const responseData = { listings: allAds, stats, errors: scrapeErrors };
-    setCache(cacheKey, responseData);
+    // A failed or empty search is tried again next time instead of being kept
+    if (allAds.length && !scrapeErrors.length) setCache(cacheKey, responseData);
     res.json(responseData);
   } catch (err) {
     console.error('[ua] API Error:', err);

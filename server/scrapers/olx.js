@@ -54,7 +54,8 @@ export async function scrapeOlx(query, yearFrom, yearTo) {
     console.error('[olx] Puppeteer failed, falling back to HTTP:', err.message);
     try {
       const res = await fetch(url, {
-        signal: AbortSignal.timeout(10000),
+        // From the free Render server OLX often needs about 10 seconds
+        signal: AbortSignal.timeout(25000),
         headers: {
           'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
         }
@@ -64,7 +65,7 @@ export async function scrapeOlx(query, yearFrom, yearTo) {
       return parseOlx(content, query, rates, yearFrom, yearTo);
     } catch (fetchErr) {
       console.error('[olx] HTTP fallback failed:', fetchErr.message);
-      return [];
+      throw fetchErr;
     }
   } finally {
     if (page && !page.isClosed()) {
