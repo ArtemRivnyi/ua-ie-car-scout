@@ -16,6 +16,9 @@ const API_BASE = import.meta.env.VITE_API_BASE
   ? import.meta.env.VITE_API_BASE.replace(/\/api\/?$/, '') + '/api'
   : 'https://ua-ie-car-scout-api.onrender.com/api';
 
+/** Ads shown per search: the free AUTO.RIA package allows only 100 requests */
+const MAX_DETAILS = 10;
+
 /**
  * Search listings on AUTO.RIA.
  *
@@ -164,13 +167,13 @@ function normalizeAutoRiaListing(raw, usdToEur) {
 }
 
 /**
- * Fetch multiple listings by IDs (batched).
+ * Fetch multiple listings by IDs (batched). Each one costs an AUTO.RIA request.
  * @param {number[]} ids
  * @returns {Promise<NormalizedListing[]>}
  */
 export async function fetchAutoRiaListings(ids) {
   const results = await Promise.allSettled(
-    ids.slice(0, 20).map(id => getAutoRiaListing(id))
+    ids.slice(0, MAX_DETAILS).map(id => getAutoRiaListing(id))
   );
   const listings = results
     .filter(r => r.status === 'fulfilled' && r.value)

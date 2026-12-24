@@ -64,13 +64,22 @@ test('API Endpoints Tests', async (t) => {
     const realFetch = globalThis.fetch;
     const realKey = process.env.VITE_AUTORIA_API_KEY;
     let requested;
+    let calls = 0;
     process.env.VITE_AUTORIA_API_KEY = 'server-key\n';
-    globalThis.fetch = async (url) => { requested = new URL(url); return new Response('{"autoId":1}'); };
+    globalThis.fetch = async (url) => { requested = new URL(url); calls += 1; return new Response('{"autoId":1}'); };
     try {
       const res = await supertest(app).get('/api/autoria/info?auto_id=1&api_key=from-browser');
       assert.strictEqual(res.status, 200);
       assert.strictEqual(requested.searchParams.get('api_key'), 'server-key');
       assert.strictEqual(requested.searchParams.get('auto_id'), '1');
+
+      const repeated = await supertest(app).get('/api/autoria/info?auto_id=1');
+      assert.deepStrictEqual(repeated.body, { autoId: 1 });
+      assert.strictEqual(calls, 1, 'a repeated ad must not use another request');
+
+      const invalid = await supertest(app).get('/api/autoria/info?auto_id=abc');
+      assert.strictEqual(invalid.status, 400);
+      assert.strictEqual(calls, 1);
     } finally {
       globalThis.fetch = realFetch;
       if (realKey === undefined) delete process.env.VITE_AUTORIA_API_KEY;
