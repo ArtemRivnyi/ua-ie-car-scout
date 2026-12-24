@@ -16,7 +16,7 @@ export default function SearchBar({ onResults, onStats, onIrishResults, onExtern
   const [error,       setError]       = useState(null);
   const [resultCount, setResultCount] = useState(null);
 
-  const [uaSources, setUaSources] = useState({ autoria: true, rst: true, carsua: false, olx: false });
+  const [uaSources, setUaSources] = useState({ autoria: true, rst: true, carsua: false, olx: true });
   const [ieSources, setIeSources] = useState({ donedeal: true, carsireland: true, carzone: false });
 
   useEffect(() => {

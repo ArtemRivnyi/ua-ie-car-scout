@@ -9,7 +9,7 @@
 │   Render Static Site    │ ◄──────────── │   Render Web Service     │
 └─────────────────────────┘   JSON API    └─────────────────────────┘
           │                                          │
-          │ VITE_AUTORIA_API_KEY (direct)            │
+          │                                          │ (also AUTO.RIA)
           ▼                                          ▼
    AUTO.RIA API                               DoneDeal.ie
    (Ukrainian cars)                           (Irish prices)
@@ -60,7 +60,7 @@ git push -u origin main
 | Key | Value |
 |-----|-------|
 | `NODE_ENV` | `production` |
-| `VITE_AUTORIA_API_KEY` | `0GFUwvt6X0aN5uZtUDmppruNsDnNX0gnRAMg7818` |
+| `VITE_AUTORIA_API_KEY` | your key from developers.ria.com (never commit it) |
 
 6. Нажми **Create Web Service**
 7. Дождись деплоя (~2 мин). Проверь: `https://ua-ie-car-scout-api.onrender.com/api/health`
@@ -91,7 +91,6 @@ git push -u origin main
 | Key | Value |
 |-----|-------|
 | `VITE_API_BASE` | `https://ua-ie-car-scout-api.onrender.com` |
-| `VITE_AUTORIA_API_KEY` | `0GFUwvt6X0aN5uZtUDmppruNsDnNX0gnRAMg7818` |
 
 5. **Redirects/Rewrites** → добавь правило:
    - Source: `/*`
