@@ -1,4 +1,4 @@
-const apiKey = "0GFUwvt6X0aN5uZtUDmppruNsDnNX0gnRAMg7818";
+const apiKey = process.env.VITE_AUTORIA_API_KEY;
 
 async function testAutoRia() {
   const url1 = `https://developers.auto.ria.com/auto/search?api_key=${apiKey}&category_id=1&marka_id[0]=79`;

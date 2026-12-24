@@ -15,7 +15,6 @@
 const API_BASE = import.meta.env.VITE_API_BASE
   ? import.meta.env.VITE_API_BASE.replace(/\/api\/?$/, '') + '/api'
   : 'https://ua-ie-car-scout-api.onrender.com/api';
-const API_KEY = import.meta.env.VITE_AUTORIA_API_KEY;
 
 /**
  * Search listings on AUTO.RIA.
@@ -43,11 +42,9 @@ export async function searchAutoRia({
   page = 0,
   count = 20,
 } = {}) {
-  // TODO: Install and configure API key
   // Full param list: https://developers.auto.ria.com/docs/search
 
   const params = new URLSearchParams({
-    api_key: API_KEY,
     category_id: 1,        // passenger cars
     currency: 1,           // USD (AUTO.RIA prices in USD — convert to EUR)
     page,
@@ -88,7 +85,7 @@ export async function searchAutoRia({
  * @returns {Promise<AutoRiaListing>}
  */
 export async function getAutoRiaListing(autoId) {
-  const url = `${API_BASE}/autoria/info?api_key=${API_KEY}&auto_id=${autoId}`;
+  const url = `${API_BASE}/autoria/info?auto_id=${autoId}`;
 
   try {
     const res = await fetch(url);
@@ -175,7 +172,11 @@ export async function fetchAutoRiaListings(ids) {
   const results = await Promise.allSettled(
     ids.slice(0, 20).map(id => getAutoRiaListing(id))
   );
-  return results
+  const listings = results
     .filter(r => r.status === 'fulfilled' && r.value)
     .map(r => r.value);
+  if (ids.length > 0 && listings.length === 0) {
+    throw new Error('AUTO.RIA found ads but returned no details');
+  }
+  return listings;
 }

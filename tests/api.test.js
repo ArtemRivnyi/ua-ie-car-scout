@@ -58,6 +58,26 @@ test('API Endpoints Tests', async (t) => {
     assert.ok(Array.isArray(res.body.listings));
   });
 
+  // ── /api/autoria/info ────────────────────────────────────
+
+  await t.test('GET /api/autoria/info uses the server key, not one from the browser', async () => {
+    const realFetch = globalThis.fetch;
+    const realKey = process.env.VITE_AUTORIA_API_KEY;
+    let requested;
+    process.env.VITE_AUTORIA_API_KEY = 'server-key\n';
+    globalThis.fetch = async (url) => { requested = new URL(url); return new Response('{"autoId":1}'); };
+    try {
+      const res = await supertest(app).get('/api/autoria/info?auto_id=1&api_key=from-browser');
+      assert.strictEqual(res.status, 200);
+      assert.strictEqual(requested.searchParams.get('api_key'), 'server-key');
+      assert.strictEqual(requested.searchParams.get('auto_id'), '1');
+    } finally {
+      globalThis.fetch = realFetch;
+      if (realKey === undefined) delete process.env.VITE_AUTORIA_API_KEY;
+      else process.env.VITE_AUTORIA_API_KEY = realKey;
+    }
+  });
+
   // ── /api/currency ─────────────────────────────────────────
 
   await t.test('GET /api/currency returns a usable rate', async () => {

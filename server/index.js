@@ -21,6 +21,9 @@ import { scrapeCarsUa }     from './scrapers/carsua.js';
 import { closeBrowser }     from './scrapers/puppeteerSetup.js';
 import { deduplicateAds }   from './services/dedupService.js';
 
+// Local development keeps its settings in .env; Render sets them itself
+try { process.loadEnvFile?.(); } catch { /* no .env file */ }
+
 const app  = express();
 const PORT = process.env.PORT || 3001;
 
@@ -89,7 +92,9 @@ app.get('/api/autoria/search', async (req, res) => {
 
 app.get('/api/autoria/info', async (req, res) => {
   try {
-    const params = new URLSearchParams(req.query);
+    const apiKey = (process.env.AUTORIA_API_KEY || process.env.VITE_AUTORIA_API_KEY || '').trim();
+    if (!apiKey) throw new Error('AUTO.RIA API key is not set on the server');
+    const params = new URLSearchParams({ api_key: apiKey, auto_id: String(req.query.auto_id || '') });
     const url = `https://developers.ria.com/auto/info?${params}`;
     const r   = await fetch(url);
     if (!r.ok) throw new Error(`AutoRIA info ${r.status}`);

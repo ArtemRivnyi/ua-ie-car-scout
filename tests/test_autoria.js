@@ -1,5 +1,5 @@
-const url1 = 'https://developers.auto.ria.com/auto/search?api_key=0GFUwvt6X0aN5uZtUDmppruNsDnNX0gnRAMg7818&category_id=1&q=AE86';
-const url2 = 'https://developers.ria.com/auto/search?api_key=0GFUwvt6X0aN5uZtUDmppruNsDnNX0gnRAMg7818&category_id=1&q=AE86';
+const url1 = `https://developers.auto.ria.com/auto/search?api_key=${process.env.VITE_AUTORIA_API_KEY}&category_id=1&q=AE86`;
+const url2 = `https://developers.ria.com/auto/search?api_key=${process.env.VITE_AUTORIA_API_KEY}&category_id=1&q=AE86`;
 
 async function test() {
   try {

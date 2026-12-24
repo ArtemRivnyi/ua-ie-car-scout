@@ -31,5 +31,3 @@ services:
     envVars:
       - key: VITE_API_BASE
         value: https://ua-ie-car-scout-api.onrender.com   # Update after first API deploy
-      - key: VITE_AUTORIA_API_KEY
-        sync: false
