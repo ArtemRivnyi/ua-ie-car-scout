@@ -132,8 +132,10 @@ async function getLiveRates() {
  * @param {number} usdToEur
  * @returns {NormalizedListing}
  */
-function normalizeAutoRiaListing(raw, usdToEur) {
+export function normalizeAutoRiaListing(raw, usdToEur) {
   const priceUsd = raw.USD || raw.price?.USD || 0;
+  const auto = raw.autoData || {};
+  const autoId = auto.autoId || raw.autoId;
 
   // Photos can appear in different fields depending on API version
   let photos = [];
@@ -148,18 +150,19 @@ function normalizeAutoRiaListing(raw, usdToEur) {
   }
 
   return {
-    id: `autoria_${raw.autoId}`,
+    id: `autoria_${autoId}`,
     source: 'AUTO.RIA',
-    sourceUrl: raw.linkToView || `https://auto.ria.com/auto_${raw.autoId}.html`,
+    // linkToView is a path on auto.ria.com, not a full address
+    sourceUrl: new URL(raw.linkToView || `/auto_${autoId}.html`, 'https://auto.ria.com').href,
     make: raw.markName || '',
     model: raw.modelName || '',
-    year: raw.year || null,
+    year: auto.year || raw.year || null,
     priceEur: Math.round(priceUsd * usdToEur),
     priceOriginal: priceUsd,
     priceOriginalCurrency: 'USD',
     engineCc: raw.engineVolume ? raw.engineVolume * 1000 : null,
-    mileageKm: raw.raceInt || null,
-    location: raw.cityName || raw.regionName || 'Ukraine',
+    mileageKm: auto.raceInt ? auto.raceInt * 1000 : null, // given in thousands of km
+    location: raw.locationCityName || raw.stateData?.name || 'Ukraine',
     photos,
     description: raw.description || '',
     rawData: raw,
