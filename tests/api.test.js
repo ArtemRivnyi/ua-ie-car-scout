@@ -43,6 +43,37 @@ test('API Endpoints Tests', async (t) => {
     assert.ok('stats' in res.body);
   });
 
+  await t.test('GET /api/scrape/ua reports a failed OLX request and does not keep the empty answer', async (t) => {
+    const oldRender = process.env.RENDER;
+    process.env.RENDER = 'true'; // plain HTTP, no browser
+    t.after(() => {
+      if (oldRender === undefined) delete process.env.RENDER;
+      else process.env.RENDER = oldRender;
+    });
+
+    const card = `<div data-cy="l-card"><a href="/d/uk/obyavlenie/toyota-celica-IDtest1.html"><h4>Toyota Celica</h4></a>
+      <p data-testid="ad-price">2 000 $</p></div>`;
+    let olxCalls = 0;
+    t.mock.method(globalThis, 'fetch', async (url) => {
+      if (!String(url).includes('olx.ua')) throw new Error('offline');
+      olxCalls++;
+      if (olxCalls === 1) throw new Error('timed out');
+      return new Response(card);
+    });
+
+    const url = '/api/scrape/ua?sources=olx&query=Toyota+Celica';
+    const failed = await supertest(app).get(url);
+    assert.strictEqual(failed.status, 200);
+    assert.strictEqual(failed.body.listings.length, 0);
+    assert.deepStrictEqual(failed.body.errors, ['[olx] timed out']);
+
+    const retried = await supertest(app).get(url);
+    assert.strictEqual(retried.body.listings.length, 1);
+
+    await supertest(app).get(url);
+    assert.strictEqual(olxCalls, 2, 'a successful answer is kept');
+  });
+
   // ── /api/scrape/ie ────────────────────────────────────────
 
   await t.test('GET /api/scrape/ie with no parameters should handle empty state', async () => {
