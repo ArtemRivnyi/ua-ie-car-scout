@@ -1,11 +1,8 @@
 import { render, screen } from '@testing-library/react';
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import PriceStats from './PriceStats';
+import '../i18n';
 import React from 'react';
-
-vi.mock('react-i18next', () => ({
-  useTranslation: () => ({ t: (key) => key }),
-}));
 
 // Recharts components rely on ResizeObserver which isn't in jsdom by default
 global.ResizeObserver = class ResizeObserver {
@@ -34,8 +31,8 @@ describe('PriceStats Component', () => {
     render(<PriceStats stats={mockStats} title="Test Market Stats" />);
     
     expect(screen.getByText('Test Market Stats')).toBeInTheDocument();
-    expect(screen.getByText(/10 listings analysed/)).toBeInTheDocument();
-    expect(screen.getByText(/1 outlier\(s\) excluded from avg/)).toBeInTheDocument();
+    expect(screen.getByText(/Listings analysed: 10/)).toBeInTheDocument();
+    expect(screen.getByText(/left out of the average: 1/)).toBeInTheDocument();
     
     expect(screen.getByText(/€\s*1[\s,\xA0]*000/)).toBeInTheDocument(); // Min
     expect(screen.getByText(/€\s*3[\s,\xA0]*000/)).toBeInTheDocument(); // Median
@@ -52,7 +49,7 @@ describe('PriceStats Component', () => {
     render(<PriceStats listings={listings} title="Dynamic Stats" />);
     
     expect(screen.getByText('Dynamic Stats')).toBeInTheDocument();
-    expect(screen.getByText(/3 listings analysed/)).toBeInTheDocument();
+    expect(screen.getByText(/Listings analysed: 3/)).toBeInTheDocument();
     expect(screen.getByText(/€\s*1[\s,\xA0]*000/)).toBeInTheDocument(); // Min
     expect(screen.getAllByText(/€\s*2[\s,\xA0]*000/)).toHaveLength(2); // Median and Avg are both 2000
     expect(screen.getByText(/€\s*3[\s,\xA0]*000/)).toBeInTheDocument(); // Max

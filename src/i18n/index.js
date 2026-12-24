@@ -15,4 +15,12 @@ i18n
     interpolation: { escapeValue: false },
   });
 
+if (typeof window !== 'undefined') {
+  document.documentElement.lang = i18n.language;
+  i18n.on('languageChanged', (lang) => {
+    window.localStorage?.setItem('lang', lang);
+    document.documentElement.lang = lang;
+  });
+}
+
 export default i18n;

@@ -15,26 +15,34 @@ and will assess OMSP based on condition inspection. Budget for surprises.
 
 ## VRT Rate Bands (modern cars, CO2-based)
 
-| Band | CO2 (g/km) | VRT rate |
-|------|-----------|---------|
-| A0   | 0         | 7%      |
-| A1   | 1–80      | 9%      |
-| A2   | 81–100    | 14%     |
-| A3   | 101–110   | 15.75%  |
-| A4   | 111–120   | 17%     |
-| B1   | 121–130   | 20%     |
-| B2   | 131–140   | 21%     |
-| C    | 141–155   | 23%     |
-| D    | 156–170   | 25%     |
-| E    | 171–190   | 30%     |
-| F    | 191–225   | 35%     |
-| G    | 226+      | 41%     |
+| CO2 (g/km, WLTP) | VRT rate | Minimum |
+|------------------|----------|---------|
+| 0–50 | 7% | €140 |
+| 51–80 | 9% | €180 |
+| 81–85 | 9.75% | €195 |
+| 86–90 | 10.5% | €210 |
+| 91–95 | 11.25% | €225 |
+| 96–100 | 12% | €240 |
+| 101–105 | 12.75% | €255 |
+| 106–110 | 13.5% | €270 |
+| 111–115 | 15.25% | €305 |
+| 116–120 | 16% | €320 |
+| 121–125 | 16.75% | €335 |
+| 126–130 | 17.5% | €350 |
+| 131–135 | 19.25% | €385 |
+| 136–140 | 20% | €400 |
+| 141–145 | 21.5% | €430 |
+| 146–150 | 25% | €500 |
+| 151–155 | 27.5% | €550 |
+| 156–170 | 30% | €600 |
+| 171–190 | 35% | €700 |
+| 191+ | 41% | €820 |
 
-**For pre-1980 classics:** Revenue usually applies a fixed reduced rate 
-or category-specific formula. Call Revenue directly: 1800 99 1234.
+Rates in force since January 2022. Budget 2027 adds one percentage point to
+every band above 80 g/km for cars registered from 1 January 2027. This was
+announced in the budget, so confirm it with Revenue once the law is in force.
 
-**AE86 (4AGE, 1587cc):** Likely assessed in B1-B2 range (mid CO2) unless 
-Revenue applies classic vehicle rules. Estimate 20–25% of OMSP.
+**Cars more than 30 years old** (Category C) pay a flat €200, with no NOx charge.
 
 ---
 
@@ -42,22 +50,23 @@ Revenue applies classic vehicle rules. Estimate 20–25% of OMSP.
 
 - **Cars manufactured 30+ years ago**: may qualify as antiques under 
   CN 9705.00 — potentially 0% duty. Requires documentation proving age.
-- **Standard rate (Ukraine non-EU origin)**: 6.5%
-- **Post-Brexit / Ukraine Association Agreement**: verify current rules 
-  with Revenue or a customs broker — rules changed post-2022.
+- **Standard rate (non-EU origin)**: 10%, on the price plus transport.
 
 ---
 
 ## VAT
 
-23% on (car price + customs duty). Applied at registration / import stage.
+23% on (car price + transport + customs duty). Applied at registration / import stage.
 
 ---
 
-## NOx Levy
+## NOx charge
 
-Applies only to cars first registered in Ireland FROM 1 January 2021.
-Pre-2021 imports: **€0 NOx levy** — relevant for all AE86/classic imports.
+Part of VRT. Applies to every car except electric ones and those that pay the
+flat €200. €5 per mg/km for the first 40, €15 for the next 40, €25 for the rest.
+Example: 90 mg/km = 200 + 600 + 250 = €1,050.
+
+Without proof of emissions Revenue charges €4,850 for diesel and €600 for other fuels.
 
 ---
 

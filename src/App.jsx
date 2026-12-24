@@ -84,12 +84,12 @@ export default function App() {
                   Car Scout
                   <span style={{fontSize:10,fontWeight:600,color:'var(--color-ie)',marginLeft:2}}>IE</span>
                 </span>
-                <span className="navbar__logo-sub">Find cars in Ukraine · Import to Ireland</span>
+                <span className="navbar__logo-sub">{t('app.tagline')}</span>
               </div>
             </a>
 
             <nav className="navbar__nav">
-              {[['search','Search'],['calc','Import Calc'],['favs',`Favourites${favourites.length ? ` (${favourites.length})` : ''}`]].map(([tab, label]) => (
+              {[['search',t('nav.search')],['calc',t('nav.calculator')],['favs',`${t('nav.favourites')}${favourites.length ? ` (${favourites.length})` : ''}`]].map(([tab, label]) => (
                 <button key={tab} onClick={() => setActiveTab(tab)}
                   className={`navbar__nav-item ${activeTab===tab?'active':''}`}
                   style={{background:'none',border:'none',fontFamily:'inherit',cursor:'pointer'}}>
@@ -99,7 +99,7 @@ export default function App() {
             </nav>
 
             <div className="navbar__actions">
-              <button onClick={toggleLanguage} className="lang-badge">
+              <button onClick={toggleLanguage} className="lang-badge" aria-label={t('app.switchLanguage')}>
                 {i18n.language === 'en' ? 'EN 🇮🇪' : 'RU 🇺🇦'}
               </button>
             </div>
@@ -116,19 +116,16 @@ export default function App() {
             <section className="search-section">
               <div className="hero-route">
                 <img src="/assets/icons/flag_ukraine.png" alt="UA"
-                  style={{width:24,height:24,verticalAlign:'middle',marginRight:6}} /> Ukraine
+                  style={{width:24,height:24,verticalAlign:'middle',marginRight:6}} /> {t('app.ukraine')}
                 <span className="arrow">→</span>
                 <img src="/assets/icons/flag_ireland.png" alt="IE"
-                  style={{width:24,height:24,verticalAlign:'middle',margin:'0 6px'}} /> Ireland
+                  style={{width:24,height:24,verticalAlign:'middle',margin:'0 6px'}} /> {t('app.ireland')}
               </div>
-              <h1 className="search-section__title">Find your next car in Ukraine</h1>
-              <p className="search-section__sub">Real-time listings. Accurate import cost to Ireland.</p>
+              <h1 className="search-section__title">{t('app.heroTitle')}</h1>
+              <p className="search-section__sub">{t('app.heroSub')}</p>
 
               <div className="alert alert--info" style={{marginBottom:'var(--space-4)', fontSize:'var(--text-xs)', textAlign:'left', border:'1px solid rgba(59, 130, 246, 0.3)'}}>
-                <strong>⚠️ Note on live web version:</strong> Due to Cloudflare protections and Render.com free-tier memory limits, 
-                Irish websites (DoneDeal, CarsIreland, Carzone) and some UA sites may return 0 results here. 
-                <br/>
-                <em>To unlock full scraping power (100% of websites), run this project locally on your PC via <code>npm run dev</code>.</em>
+                <p><strong>{t('search.liveNoteTitle')}</strong> {t('search.liveNote')}</p>
               </div>
 
               <ToyotaQuickFilter onSelect={setSelectedPreset} selected={selectedPreset?.id} />
@@ -137,7 +134,7 @@ export default function App() {
               {searchStatus.type && !['finish','error'].includes(searchStatus.type) && (
                 <div className="alert alert--info" style={{marginBottom:'var(--space-4)'}}>
                   <p style={{fontSize:'var(--text-sm)',textAlign:'center'}}>
-                    ⏳ Scraping data... (Please wait, up to 30s)
+                    {t('search.scraping')}
                   </p>
                 </div>
               )}
@@ -160,7 +157,6 @@ export default function App() {
               {(stats || allUa.length > 0) && (
                 <div style={{marginTop:'var(--space-6)'}}>
                   <PriceStats
-                    title="🇺🇦 Ukraine market — price stats"
                     stats={stats}
                     listings={listings}
                     externalListings={externalUaListings}
@@ -170,13 +166,15 @@ export default function App() {
               
               {/* No results state */}
               {searchStatus.type === 'finish' && allUa.length === 0 && allIe.length === 0 && (
-                <div className="alert alert--warning" style={{marginTop:'var(--space-4)', textAlign: 'center'}}>
-                  <h3>No results found</h3>
-                  <p>Try adjusting your search filters or selecting different sources.</p>
-                  <p style={{fontSize: 'var(--text-xs)', marginTop: 'var(--space-2)', opacity: 0.8}}>
-                    Note: If you selected AUTO.RIA and see 0 results, the public API rate limit may have been reached. 
-                    Other scrapers (OLX, RST, CARS) might be blocked by their servers.
-                  </p>
+                <div className="alert alert--warning" style={{marginTop:'var(--space-4)'}}>
+                  <div>
+                    <strong>{searchStatus.failed?.length ? t('search.failedTitle') : t('search.noResultsTitle')}</strong>
+                    <p>
+                      {searchStatus.failed?.length
+                        ? t('search.failed', { sources: searchStatus.failed.map(id => t(`sources.${id}`)).join(', ') })
+                        : t('search.noResults')}
+                    </p>
+                  </div>
                 </div>
               )}
 
@@ -197,10 +195,10 @@ export default function App() {
                 <div style={{marginTop:'var(--space-6)'}}>
                   <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:'var(--space-4)'}}>
                     <h3 style={{fontSize:'var(--text-lg)',fontWeight:'var(--weight-semibold)',margin:0}}>
-                      {totalFound} {t('resultsFound','results found')}
+                      {t('search.found', { count: totalFound })}
                     </h3>
                     <span style={{fontSize:'var(--text-sm)',color:'var(--color-text-muted)'}}>
-                      Showing {Math.min(visibleCount, totalFound)} of {totalFound}
+                      {t('search.showing', { shown: Math.min(visibleCount, totalFound), total: totalFound })}
                     </span>
                   </div>
 
@@ -225,7 +223,7 @@ export default function App() {
                         onClick={() => setVisibleCount(v => v + PAGE_SIZE)}
                         style={{minWidth:200}}
                       >
-                        Load more ({totalFound - visibleCount} remaining)
+                        {t('search.loadMore', { count: totalFound - visibleCount })}
                       </button>
                     </div>
                   )}
@@ -244,17 +242,17 @@ export default function App() {
             <section className="fav-section">
               <div className="fav-header">
                 <div>
-                  <h1 className="fav-title">Saved Vehicles</h1>
-                  <p className="fav-sub">Review and compare import costs for your shortlisted cars.</p>
+                  <h1 className="fav-title">{t('favourites.title')}</h1>
+                  <p className="fav-sub">{t('favourites.sub')}</p>
                 </div>
                 {favourites.length > 0 && (
                   <div style={{display:'flex',gap:'var(--space-3)'}}>
                     <button onClick={() => window.print()} className="btn btn-secondary">
-                      🖨️ Print
+                      {t('favourites.print')}
                     </button>
                     <button onClick={() => setFavourites([])} className="btn btn-ghost"
                       style={{color:'var(--color-danger)'}}>
-                      Clear all
+                      {t('favourites.clearAll')}
                     </button>
                   </div>
                 )}
@@ -265,10 +263,10 @@ export default function App() {
                   <div className="empty-state__icon">
                     <img src="/assets/icons/heart_empty_icon.png" alt="" style={{width:64,height:64,margin:'0 auto'}}/>
                   </div>
-                  <h2 className="empty-state__title">No cars saved yet</h2>
-                  <p className="empty-state__text">Click the heart on any listing to save it here for comparison.</p>
+                  <h2 className="empty-state__title">{t('favourites.empty')}</h2>
+                  <p className="empty-state__text">{t('favourites.emptyText')}</p>
                   <button onClick={() => setActiveTab('search')} className="btn btn-primary"
-                    style={{marginTop:'var(--space-4)'}}>Go to Search</button>
+                    style={{marginTop:'var(--space-4)'}}>{t('favourites.goToSearch')}</button>
                 </div>
               ) : (
                 <>
@@ -316,10 +314,10 @@ export default function App() {
         <div className="container">
           <div className="footer__inner">
             <p className="footer__disclaimer">
-              {t('footer.disclaimer') || 'Prices are indicative. Always verify VRT with Revenue Commissioners before purchase.'}
+              {t('footer.disclaimer')}
             </p>
-            <p className="footer__credit">
-              Built for Eddie's Toyota hunt
+            <p className="footer__credit" style={{display:'flex',alignItems:'center'}}>
+              {t('footer.madeBy')}
               <img src="/assets/icons/clover_footer_icon.png" alt="☘"
                 style={{width:16,height:16,verticalAlign:'middle',marginLeft:4}} />
             </p>

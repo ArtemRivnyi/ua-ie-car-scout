@@ -7,8 +7,8 @@ export default function CompareBar({ uaAvg, ieAvg }) {
   if (!uaAvg || !ieAvg) return null;
 
   const data = [
-    { name: t('compare.uaAvg') || 'UA Avg', price: uaAvg, fill: 'var(--color-ua)' },
-    { name: t('compare.ieAvg') || 'IE Avg', price: ieAvg, fill: 'var(--color-ie)' }
+    { name: t('compare.uaAvg'), price: uaAvg, fill: 'var(--color-ua)' },
+    { name: t('compare.ieAvg'), price: ieAvg, fill: 'var(--color-ie)' }
   ];
 
   const diff = ieAvg - uaAvg;
@@ -29,13 +29,13 @@ export default function CompareBar({ uaAvg, ieAvg }) {
   return (
     <div style={{ marginTop: 'var(--space-6)', paddingTop: 'var(--space-6)', borderTop: '1px solid var(--color-border)' }}>
       <h4 style={{ fontSize: 'var(--text-sm)', fontWeight: 'var(--weight-semibold)', color: 'var(--color-text-primary)', marginBottom: 'var(--space-3)' }}>
-        ⚖️ {t('compare.title') || 'Market Comparison'}
+        ⚖️ {t('compare.title')}
       </h4>
 
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 'var(--space-4)' }}>
         <div className={isSaving ? "alert alert--success" : "alert alert--danger"} style={{ width: '100%', display: 'block' }}>
           <p style={{ fontSize: 'var(--text-sm)', marginBottom: 2, fontWeight: 'var(--weight-medium)' }}>
-            {isSaving ? t('compare.saving') || 'Potential savings' : t('compare.premium') || 'Premium paid'}
+            {isSaving ? t('compare.saving') : t('compare.premium')}
           </p>
           <p style={{ fontSize: 'var(--text-xl)', fontWeight: 'var(--weight-bold)', margin: 0 }}>
             €{Math.abs(diff).toLocaleString()} <span style={{ fontSize: 'var(--text-sm)', fontWeight: 'var(--weight-medium)' }}>({diffPct}%)</span>

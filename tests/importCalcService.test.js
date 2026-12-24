@@ -4,7 +4,7 @@
  * Tests every function, branch, and edge case:
  *  - calculateImportCost: classic/aged/modern, OMSP, CO₂ bands, NOx, fuel types
  *  - getVrtRateFromCo2: all 20 bands + edge cases
- *  - calculateNoxLevy: all 5 tiers + edge cases
+ *  - calculateNoxLevy: all 3 steps + edge cases
  *  - calcMargin: profitable / breakeven / loss
  */
 import test from 'node:test';
@@ -18,6 +18,7 @@ import {
   VAT_RATE,
   DEFAULT_VRT_RATE,
   CUSTOMS_EXEMPT_AGE,
+  CLASSIC_VRT,
 } from '../src/services/importCalcService.js';
 
 // ═══════════════════════════════════════════════════════════════
@@ -42,18 +43,15 @@ test('importCalcService — calculateImportCost', async (t) => {
     assert.strictEqual(r.vatBase, 6400);
     assert.strictEqual(r.vatAmount, Math.round(6400 * VAT_RATE));
 
-    // VRT: OMSP estimate = 2.5× price for classics
-    assert.strictEqual(r.estimatedOmsp, 5000 * 2.5);
-    assert.strictEqual(r.vrtBase, 12500);
-    assert.strictEqual(r.vrtRate, DEFAULT_VRT_RATE);
-    assert.strictEqual(r.vrtAmount, Math.round(12500 * 0.20));
+    // VRT: flat rate for cars more than 30 years old
+    assert.strictEqual(r.isFlatVrt, true);
+    assert.strictEqual(r.vrtAmount, CLASSIC_VRT);
 
     // NOx: 0 for petrol
     assert.strictEqual(r.noxLevy, 0);
     assert.strictEqual(r.fuelType, 'petrol');
 
-    // Warning must mention classic
-    assert.ok(r.warning.includes('classic'), 'warning should mention classic');
+    assert.strictEqual(r.warningKey, 'warnClassic');
 
     // Total landed
     const expectedTax = 0 + r.vatAmount + r.vrtAmount + 0;
@@ -61,12 +59,18 @@ test('importCalcService — calculateImportCost', async (t) => {
     assert.strictEqual(r.totalLanded, 5000 + expectedTax + 1400 + 500);
   });
 
-  await t.test('classic car with OMSP override', () => {
-    const r = calculateImportCost({ carPrice: 3000, carYear: 1990, omsp: 15000 });
+  await t.test('flat VRT ignores OMSP, CO₂ and NOx', () => {
+    const r = calculateImportCost({ carPrice: 3000, carYear: 1990, omsp: 15000, co2Gkm: 250, noxMgKm: 200 });
+    assert.strictEqual(r.vrtAmount, CLASSIC_VRT);
+    assert.strictEqual(r.noxLevy, 0);
+    assert.strictEqual(r.isNoxMissing, false);
+  });
 
+  await t.test('OMSP override replaces the estimate', () => {
+    const r = calculateImportCost({ carPrice: 3000, carYear: 2015, omsp: 15000 });
     assert.strictEqual(r.omspOverride, 15000);
-    assert.strictEqual(r.vrtBase, 15000); // OMSP override used, not estimate
-    assert.strictEqual(r.vrtAmount, Math.round(15000 * 0.20));
+    assert.strictEqual(r.vrtBase, 15000);
+    assert.strictEqual(r.vrtAmount, Math.round(15000 * DEFAULT_VRT_RATE));
   });
 
   // ── Modern car (under 20 years) ───────────────────────────
@@ -77,7 +81,7 @@ test('importCalcService — calculateImportCost', async (t) => {
     assert.strictEqual(r.isClassic, false);
     assert.ok(r.carAge < 30);
 
-    // Customs: 6.5% of landed value (8000 + 1400 = 9400)
+    // Customs: 10% of landed value (8000 + 1400 = 9400)
     assert.strictEqual(r.customsValue, 9400);
     assert.strictEqual(r.customsDuty, Math.round(9400 * CUSTOMS_RATE));
 
@@ -86,19 +90,30 @@ test('importCalcService — calculateImportCost', async (t) => {
     assert.strictEqual(r.vatAmount, Math.round(r.vatBase * VAT_RATE));
 
     // VRT: OMSP estimate = 1.1× for modern
-    assert.strictEqual(r.estimatedOmsp, 8000 * 1.1);
+    assert.strictEqual(r.estimatedOmsp, 8800);
     assert.strictEqual(r.vrtBase, 8800);
 
-    // Warning should mention CO₂
-    assert.ok(r.warning.includes('CO₂'), 'warning should mention CO₂');
+    assert.strictEqual(r.warningKey, 'warnEstimate');
   });
 
   await t.test('modern car with CO₂ input — precise VRT band', () => {
-    const r = calculateImportCost({ carPrice: 8000, carYear: 2015, co2Gkm: 120 });
+    const r = calculateImportCost({ carPrice: 8000, carYear: 2015, co2Gkm: 120, registrationYear: 2026 });
 
-    assert.strictEqual(r.vrtRate, 0.18); // Band 10: 116–120 g/km → 18%
+    assert.strictEqual(r.vrtRate, 0.16); // 116–120 g/km
     assert.strictEqual(r.co2Gkm, 120);
-    assert.ok(r.warning.includes('CO₂ band'));
+    assert.strictEqual(r.warningKey, 'warnCo2');
+  });
+
+  await t.test('minimum VRT applies to very cheap cars', () => {
+    const r = calculateImportCost({ carPrice: 500, carYear: 2015, co2Gkm: 120, registrationYear: 2026 });
+    assert.strictEqual(r.vrtAmount, 320);
+  });
+
+  await t.test('registration year decides both the age and the VRT rate', () => {
+    const car = { carPrice: 8000, carYear: 1996, co2Gkm: 200 };
+    assert.strictEqual(calculateImportCost({ ...car, registrationYear: 2026 }).vrtRate, 0.41);
+    assert.strictEqual(calculateImportCost({ ...car, registrationYear: 2026 }).isFlatVrt, false);
+    assert.strictEqual(calculateImportCost({ ...car, registrationYear: 2027 }).vrtAmount, CLASSIC_VRT);
   });
 
   // ── Diesel with NOx ───────────────────────────────────────
@@ -113,24 +128,25 @@ test('importCalcService — calculateImportCost', async (t) => {
     assert.ok(r.totalImportTax > 0);
   });
 
-  await t.test('diesel without NOx data — levy = 0', () => {
+  await t.test('diesel without NOx data is flagged as missing', () => {
     const r = calculateImportCost({ carPrice: 8000, carYear: 2015, fuelType: 'diesel' });
     assert.strictEqual(r.noxLevy, 0);
+    assert.strictEqual(r.isNoxMissing, true);
   });
 
-  await t.test('petrol car — no NOx levy even with noxMgKm', () => {
-    const r = calculateImportCost({ carPrice: 8000, carYear: 2015, fuelType: 'petrol', noxMgKm: 80 });
-    assert.strictEqual(r.noxLevy, 0);
+  await t.test('petrol and hybrid cars pay the NOx charge too', () => {
+    for (const fuelType of ['petrol', 'hybrid']) {
+      const r = calculateImportCost({ carPrice: 8000, carYear: 2015, fuelType, noxMgKm: 60 });
+      assert.strictEqual(r.noxLevy, 500);
+      assert.strictEqual(r.isNoxMissing, false);
+    }
   });
 
-  await t.test('hybrid car — no NOx levy', () => {
-    const r = calculateImportCost({ carPrice: 8000, carYear: 2015, fuelType: 'hybrid', noxMgKm: 80 });
+  await t.test('electric car pays the lowest VRT rate and no NOx charge', () => {
+    const r = calculateImportCost({ carPrice: 8000, carYear: 2020, fuelType: 'electric', noxMgKm: 60 });
     assert.strictEqual(r.noxLevy, 0);
-  });
-
-  await t.test('electric car — no NOx levy', () => {
-    const r = calculateImportCost({ carPrice: 8000, carYear: 2015, fuelType: 'electric' });
-    assert.strictEqual(r.noxLevy, 0);
+    assert.strictEqual(r.isNoxMissing, false);
+    assert.strictEqual(r.vrtRate, 0.07);
   });
 
   // ── Defaults ──────────────────────────────────────────────
@@ -191,7 +207,7 @@ test('importCalcService — calculateImportCost', async (t) => {
       'customsValue', 'customsDuty', 'vatAmount', 'vatBase',
       'vrtAmount', 'vrtRate', 'vrtBase', 'estimatedOmsp', 'omspOverride',
       'co2Gkm', 'fuelType', 'noxMgKm', 'noxLevy',
-      'shippingCost', 'miscCosts', 'totalImportTax', 'totalLanded', 'warning',
+      'shippingCost', 'miscCosts', 'totalImportTax', 'totalLanded', 'warningKey',
     ];
     for (const field of expectedFields) {
       assert.ok(field in r, `Missing field: ${field}`);
@@ -218,32 +234,32 @@ test('importCalcService — getVrtRateFromCo2', async (t) => {
     [95, 0.1125],
     [96, 0.12],    // Band 6: 96–100
     [100, 0.12],
-    [101, 0.135],  // Band 7: 101–105
-    [105, 0.135],
-    [106, 0.15],   // Band 8: 106–110
-    [110, 0.15],
-    [111, 0.165],  // Band 9: 111–115
-    [115, 0.165],
-    [116, 0.18],   // Band 10: 116–120
-    [120, 0.18],
-    [121, 0.195],  // Band 11: 121–125
-    [125, 0.195],
-    [126, 0.21],   // Band 12: 126–130
-    [130, 0.21],
-    [131, 0.225],  // Band 13: 131–135
-    [135, 0.225],
-    [136, 0.24],   // Band 14: 136–140
-    [140, 0.24],
-    [141, 0.255],  // Band 15: 141–145
-    [145, 0.255],
-    [146, 0.27],   // Band 16: 146–150
-    [150, 0.27],
-    [151, 0.295],  // Band 17: 151–155
-    [155, 0.295],
-    [156, 0.32],   // Band 18: 156–170
-    [170, 0.32],
-    [171, 0.355],  // Band 19: 171–190
-    [190, 0.355],
+    [101, 0.1275],  // Band 7: 101–105
+    [105, 0.1275],
+    [106, 0.135],   // Band 8: 106–110
+    [110, 0.135],
+    [111, 0.1525],  // Band 9: 111–115
+    [115, 0.1525],
+    [116, 0.16],   // Band 10: 116–120
+    [120, 0.16],
+    [121, 0.1675],  // Band 11: 121–125
+    [125, 0.1675],
+    [126, 0.175],   // Band 12: 126–130
+    [130, 0.175],
+    [131, 0.1925],  // Band 13: 131–135
+    [135, 0.1925],
+    [136, 0.20],   // Band 14: 136–140
+    [140, 0.20],
+    [141, 0.215],  // Band 15: 141–145
+    [145, 0.215],
+    [146, 0.25],   // Band 16: 146–150
+    [150, 0.25],
+    [151, 0.275],  // Band 17: 151–155
+    [155, 0.275],
+    [156, 0.30],   // Band 18: 156–170
+    [170, 0.30],
+    [171, 0.35],  // Band 19: 171–190
+    [190, 0.35],
     [191, 0.41],   // Band 20: 191+
     [250, 0.41],
     [500, 0.41],
@@ -251,9 +267,16 @@ test('importCalcService — getVrtRateFromCo2', async (t) => {
 
   for (const [co2, expected] of cases) {
     await t.test(`CO₂ ${co2} g/km → ${(expected * 100).toFixed(2)}%`, () => {
-      assert.strictEqual(getVrtRateFromCo2(co2), expected);
+      assert.strictEqual(getVrtRateFromCo2(co2, 2026), expected);
     });
   }
+
+  await t.test('from 2027 every band above 80 g/km is one point higher', () => {
+    assert.strictEqual(getVrtRateFromCo2(80, 2027), 0.09);
+    assert.strictEqual(getVrtRateFromCo2(81, 2027), 0.1075);
+    assert.strictEqual(getVrtRateFromCo2(120, 2027), 0.17);
+    assert.strictEqual(getVrtRateFromCo2(250, 2027), 0.42);
+  });
 
   await t.test('null CO₂ returns DEFAULT_VRT_RATE', () => {
     assert.strictEqual(getVrtRateFromCo2(null), DEFAULT_VRT_RATE);
@@ -269,32 +292,24 @@ test('importCalcService — getVrtRateFromCo2', async (t) => {
 });
 
 // ═══════════════════════════════════════════════════════════════
-// calculateNoxLevy — all 5 tiers
+// calculateNoxLevy — each step applies only to its own milligrams
 // ═══════════════════════════════════════════════════════════════
 
 test('importCalcService — calculateNoxLevy', async (t) => {
-  // Tier 1: 0–40 mg/km → €5/mg
-  await t.test('0 mg/km → €0', () => assert.strictEqual(calculateNoxLevy(0), 0));
-  await t.test('20 mg/km → €100 (20×5)', () => assert.strictEqual(calculateNoxLevy(20), 100));
-  await t.test('40 mg/km → €200 (40×5)', () => assert.strictEqual(calculateNoxLevy(40), 200));
-
-  // Tier 2: 41–80 mg/km → €15/mg
-  await t.test('41 mg/km → €615 (41×15)', () => assert.strictEqual(calculateNoxLevy(41), 615));
-  await t.test('60 mg/km → €900 (60×15)', () => assert.strictEqual(calculateNoxLevy(60), 900));
-  await t.test('80 mg/km → €1200 (80×15)', () => assert.strictEqual(calculateNoxLevy(80), 1200));
-
-  // Tier 3: 81–120 mg/km → €25/mg
-  await t.test('81 mg/km → €2025 (81×25)', () => assert.strictEqual(calculateNoxLevy(81), 2025));
-  await t.test('100 mg/km → €2500 (100×25)', () => assert.strictEqual(calculateNoxLevy(100), 2500));
-  await t.test('120 mg/km → €3000 (120×25)', () => assert.strictEqual(calculateNoxLevy(120), 3000));
-
-  // Tier 4: 121–180 mg/km → €30/mg
-  await t.test('121 mg/km → €3630 (121×30)', () => assert.strictEqual(calculateNoxLevy(121), 3630));
-  await t.test('180 mg/km → €5400 (180×30)', () => assert.strictEqual(calculateNoxLevy(180), 5400));
-
-  // Tier 5: 180+ mg/km → €35/mg
-  await t.test('181 mg/km → €6335 (181×35)', () => assert.strictEqual(calculateNoxLevy(181), 6335));
-  await t.test('200 mg/km → €7000 (200×35)', () => assert.strictEqual(calculateNoxLevy(200), 7000));
+  const cases = [
+    [0, 0],
+    [20, 100],
+    [40, 200],
+    [41, 215],
+    [60, 500],
+    [80, 800],
+    [81, 825],
+    [90, 1050], // example published by Revenue
+    [200, 3800],
+  ];
+  for (const [nox, expected] of cases) {
+    await t.test(`${nox} mg/km → €${expected}`, () => assert.strictEqual(calculateNoxLevy(nox), expected));
+  }
 
   // Edge cases
   await t.test('null → €0', () => assert.strictEqual(calculateNoxLevy(null), 0));
@@ -362,7 +377,7 @@ test('importCalcService — calcMargin', async (t) => {
 // ═══════════════════════════════════════════════════════════════
 
 test('importCalcService — exported constants', async (t) => {
-  await t.test('CUSTOMS_RATE = 6.5%', () => assert.strictEqual(CUSTOMS_RATE, 0.065));
+  await t.test('CUSTOMS_RATE = 10%', () => assert.strictEqual(CUSTOMS_RATE, 0.10));
   await t.test('VAT_RATE = 23%', () => assert.strictEqual(VAT_RATE, 0.23));
   await t.test('DEFAULT_VRT_RATE = 20%', () => assert.strictEqual(DEFAULT_VRT_RATE, 0.20));
   await t.test('CUSTOMS_EXEMPT_AGE = 30', () => assert.strictEqual(CUSTOMS_EXEMPT_AGE, 30));

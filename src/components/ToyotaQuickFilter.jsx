@@ -14,7 +14,7 @@ export default function ToyotaQuickFilter({ onSelect, selected }) {
         textTransform: 'uppercase',
         marginBottom: 'var(--space-3)',
       }}>
-        {t('toyota.quickFilter') || 'Toyota favourites'}
+        {t('toyota.quickFilter')}
       </p>
       <div className="quick-picks">
         {TOYOTA_FAVOURITES.map(preset => (

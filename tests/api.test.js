@@ -58,6 +58,14 @@ test('API Endpoints Tests', async (t) => {
     assert.ok(Array.isArray(res.body.listings));
   });
 
+  // ── /api/currency ─────────────────────────────────────────
+
+  await t.test('GET /api/currency returns a usable rate', async () => {
+    const res = await supertest(app).get('/api/currency');
+    assert.strictEqual(res.status, 200);
+    assert.ok(res.body.usdToEur > 0);
+  });
+
   // ── /api/irish-prices (legacy) ────────────────────────────
 
   await t.test('GET /api/irish-prices without model returns 400', async () => {

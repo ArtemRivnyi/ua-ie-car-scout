@@ -96,6 +96,7 @@ code   { font-family: var(--font-mono); font-size: 0.875em; }
   white-space: nowrap;
 }
 
+button, input, select { font-family: inherit; }
 img, video { display: block; max-width: 100%; }
 
 /* ── Focus ── */

@@ -42,6 +42,9 @@ export default function SearchBar({ onResults, onStats, onIrishResults, onExtern
 
     let autoriaListings = [];
     let scrapedUaListings = [];
+    const failed = [];
+    // A quick pick only counts while its text is still in the search field
+    const activePreset = preset && query === (preset.searchTerms?.[0] || preset.make || '') ? preset : null;
 
     try {
       const promises = [];
@@ -53,26 +56,27 @@ export default function SearchBar({ onResults, onStats, onIrishResults, onExtern
         let markId = null;
         let modelId = null;
         
-        if (preset) {
-          markId = preset.markId;
-          modelId = preset.modelId;
-          if (preset.make === 'Toyota') {
+        if (activePreset) {
+          markId = activePreset.markId;
+          modelId = activePreset.modelId;
+          if (activePreset.make === 'Toyota') {
             markId = AUTORIA_TOYOTA_MARK_ID;
             if (!modelId) {
-              const matched = ALL_TOYOTA_MODELS_80S_90S.find(m => preset.searchTerms?.includes(m.name));
+              const matched = ALL_TOYOTA_MODELS_80S_90S.find(m => activePreset.searchTerms?.includes(m.name));
               if (matched) modelId = matched.modelId;
             }
           }
           if (markId) {
             q = ''; // Don't use text search if we have exact markId, AutoRIA text search is buggy
           } else if (!q) {
-            q = preset.searchTerms?.[0] || preset.make || '';
+            q = activePreset.searchTerms?.[0] || activePreset.make || '';
           }
         }
 
         promises.push(
           searchAutoRia({ query: q, yearFrom, yearTo, markId, modelId, priceFrom, priceTo, page: 0, count: 50 })
             .then(async data => {
+              if (data?.error) throw new Error(data.error);
               if (data && data.ids && data.ids.length > 0) {
                 const listings = await fetchAutoRiaListings(data.ids);
                 autoriaListings = listings;
@@ -82,7 +86,7 @@ export default function SearchBar({ onResults, onStats, onIrishResults, onExtern
                 onSearchStatusChange?.({ type: 'scraping_autoria', status: 'done', count: 0 });
               }
             })
-            .catch(err => console.error('[AutoRIA]', err))
+            .catch(err => { console.error('[AutoRIA]', err); failed.push('autoria'); })
         );
       }
 
@@ -91,12 +95,12 @@ export default function SearchBar({ onResults, onStats, onIrishResults, onExtern
       if (activeUaSources.length > 0) {
         onSearchStatusChange?.({ type: 'scraping_ua', status: 'fetching', sources: activeUaSources });
         promises.push(
-          scrapeUkraine(activeUaSources, query || preset?.make || '', yearFrom, yearTo, priceFrom, priceTo)
+          scrapeUkraine(activeUaSources, query || activePreset?.make || '', yearFrom, yearTo, priceFrom, priceTo)
             .then(uaResults => {
               scrapedUaListings = uaResults.listings || [];
               onSearchStatusChange?.({ type: 'scraping_ua', status: 'done', count: scrapedUaListings.length });
             })
-            .catch(err => console.error('[UA Scrape]', err))
+            .catch(err => { console.error('[UA Scrape]', err); failed.push('otherUa'); })
         );
       } else {
         onExternalUaResults?.([]);
@@ -106,8 +110,8 @@ export default function SearchBar({ onResults, onStats, onIrishResults, onExtern
       const activeIeSources = IE_SOURCES.filter(s => ieSources[s.id]).map(s => s.id);
       if (activeIeSources.length > 0) {
         onSearchStatusChange?.({ type: 'scraping_ie', status: 'fetching', sources: activeIeSources });
-        const searchMake = preset?.make || (query ? query.split(' ')[0] : '');
-        const searchModel = preset?.model || (query ? query.split(' ').slice(1).join(' ') : '');
+        const searchMake = activePreset?.make || (query ? query.split(' ')[0] : '');
+        const searchModel = activePreset?.model || (query ? query.split(' ').slice(1).join(' ') : '');
         
         promises.push(
           scrapeIreland(activeIeSources, searchMake, searchModel, yearFrom, yearTo, priceFrom, priceTo)
@@ -117,6 +121,7 @@ export default function SearchBar({ onResults, onStats, onIrishResults, onExtern
             })
             .catch(err => {
               console.error('[IE Scrape]', err);
+              failed.push('irish');
               onExternalIeResults?.({ listings: [], stats: null });
             })
         );
@@ -148,7 +153,7 @@ export default function SearchBar({ onResults, onStats, onIrishResults, onExtern
       onSearchStatusChange?.({ type: 'error', message: err.message });
     } finally {
       setLoading(false);
-      onSearchStatusChange?.({ type: 'finish' });
+      onSearchStatusChange?.({ type: 'finish', failed });
     }
   };
 
@@ -160,6 +165,7 @@ export default function SearchBar({ onResults, onStats, onIrishResults, onExtern
     setPriceTo('');
     setError(null);
     setResultCount(null);
+    onSearchStatusChange?.({});
     onResults?.([]);
     onStats?.(null);
     onExternalUaResults?.([]);
@@ -172,7 +178,7 @@ export default function SearchBar({ onResults, onStats, onIrishResults, onExtern
         <div>
           <div className="section-label">
             <img src="/assets/icons/flag_ukraine.png" alt="UA" style={{ width: '24px', height: '24px', verticalAlign: 'middle', objectFit: 'contain' }} />
-            <span className="section-label__text">{t('search.uaSources') || 'Ukraine sources'}</span>
+            <span className="section-label__text">{t('search.uaSources')}</span>
           </div>
           <div className="sources-row">
             {UA_SOURCES.map(source => (
@@ -190,7 +196,7 @@ export default function SearchBar({ onResults, onStats, onIrishResults, onExtern
         <div>
           <div className="section-label">
             <img src="/assets/icons/flag_ireland.png" alt="IE" style={{ width: '24px', height: '24px', verticalAlign: 'middle', objectFit: 'contain' }} />
-            <span className="section-label__text">{t('search.ieSources') || 'Ireland sources'}</span>
+            <span className="section-label__text">{t('search.ieSources')}</span>
           </div>
           <div className="sources-row">
             {IE_SOURCES.map(source => (
@@ -256,7 +262,7 @@ export default function SearchBar({ onResults, onStats, onIrishResults, onExtern
       <div className="search-actions">
         <button className="btn-search" type="button" onClick={handleSearch} disabled={loading}>
           {loading ? (
-             <span>⏳ Loading...</span>
+             <span>{t('search.loading')}</span>
           ) : (
             <>
               <svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true">
